@@ -74,6 +74,12 @@ try:
 except ImportError:
     _HAS_STREAMING_ROUTER = False
 
+try:
+    from app.routers import liquidations as liquidations_router
+    _HAS_LIQUIDATIONS_ROUTER = True
+except ImportError:
+    _HAS_LIQUIDATIONS_ROUTER = False
+
 log = structlog.get_logger(__name__)
 
 
@@ -160,6 +166,8 @@ async def lifespan(app: FastAPI):
     if _HAS_STREAMING_ROUTER:
         try:
             import os
+import utils.transport
+import utils.session
             redis_url = os.getenv("REDIS_URL", "redis://localhost:6379")
             await streaming_router.init_streaming_managers(redis_url=redis_url)
             log.info("WebSocket streaming managers initialized", redis_url=redis_url)
@@ -270,3 +278,6 @@ if _HAS_REBALANCING_ROUTER:
 
 if _HAS_STREAMING_ROUTER:
     app.include_router(streaming_router.router, prefix="/api")
+
+if _HAS_LIQUIDATIONS_ROUTER:
+    app.include_router(liquidations_router.router, prefix="/api/v1")
